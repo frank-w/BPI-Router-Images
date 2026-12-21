@@ -14,7 +14,6 @@ case "$board" in
 		mmcbootpart=1
 		mmcrootpart=2
 		arch="armhf"
-		kernel="5.15" #6.0+ does not support internal wifi
 		ubootconfigdir=/bananapi/$board/linux/
 	;;
 	"bpi-r64")
