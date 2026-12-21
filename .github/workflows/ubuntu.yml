@@ -28,6 +28,7 @@ on:
         type: choice
         description: linux kernel
         options:
+          - 7.4
           - 6.18
           - 6.12
           - 6.6
