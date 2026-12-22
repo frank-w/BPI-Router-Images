@@ -135,6 +135,12 @@ jobs:
           echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r3.conf
           ./buildimg.sh bpi-r3 ${{ vars.UBUNTU_DIST }} ${{ steps.kernel.outputs.kernel }}
 
+      - name: Build R3 Mini Debian ${{ vars.UBUNTU_DIST }} Image
+        if: ${{ inputs.bpi-r3mini }}
+        run: |
+          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r3mini.conf
+          ./buildimg.sh bpi-r3mini ${{ vars.UBUNTU_DIST }} ${{ steps.kernel.outputs.kernel }}
+
       - name: Build R4 Ubuntu ${{ vars.UBUNTU_DIST }} Image
         if: ${{ inputs.bpi-r4 }}
         run: |
