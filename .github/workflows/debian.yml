@@ -151,9 +151,12 @@ jobs:
           ./buildimg.sh bpi-r4 ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
 
       - name: Upload to gdrive
-        uses: adityak74/google-drive-upload-git-action@main
+        uses: logickoder/g-drive-upload@main
         with:
-          credentials: ${{ secrets.CREDENTIALS }}
+          authType: 'oauth'
+          clientId: ${{ secrets.GOOGLE_CLIENT_ID }}
+          clientSecret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          refreshToken: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
           filename: "*.img.gz*"
           folderId: ${{ secrets.FOLDERID }}
-          overwrite: "true" # optional boolean
+          overwrite: "true"
