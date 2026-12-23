@@ -189,12 +189,13 @@ function download_firmware()
 if [[ ${board} != "bpi-r2pro" ]];then
 	#fix for ConditionFileNotEmpty in existing hostapd service (can also point to ${DAEMON_CONF})
 	if [[ ${board} == "bpi-r2" ]];then
-		sudo mv $targetdir/etc/hostapd/hostapd_{wlan,ap}0.conf
-		sudo sed -i 's/^#\(interface=ap0\)/\1/' $targetdir/etc/hostapd/hostapd_ap0.conf
-		cat $targetdir/etc/hostapd/hostapd_ap0.conf
-		sudo chroot $targetdir bash -c "ln -fs hostapd_ap0.conf /etc/hostapd/hostapd.conf"
-		#unpack wmt-tools
+		sudo mv $targetdir/etc/hostapd/{wlan,ap}0.conf
+		sudo sed -i 's/^#\(interface=ap0\)/\1/' $targetdir/etc/hostapd/ap0.conf
+		cat $targetdir/etc/hostapd/ap0.conf
+		sudo chroot $targetdir bash -c "ln -fs ap0.conf /etc/hostapd/hostapd.conf"
+		#unpack additional tools (wmt-tools only till 5.15) and firmware
 		sudo tar -xzf $kernelfile --strip-components=1 -C $targetdir BPI-ROOT/{etc,usr,system}
+		sudo tar -xzf $kernelfile --strip-components=1 -C $targetdir BPI-ROOT/lib/firmware
 		#disable ip setting and dnsmasq (done via systemd-config)
 		sudo sed -i "/hostapd started...set IP/,/service dnsmasq restart/d" $targetdir/usr/sbin/wifi.sh
 		#add wifi.sh to rc.local (autostart)
