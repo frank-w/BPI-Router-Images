@@ -1,6 +1,18 @@
 #!/bin/bash
 # some parts are from here: https://github.com/openwrt/openwrt/blob/main/scripts/ubinize-image.sh
 
+usage() {
+	echo "${0} <board> [kernel]";
+	echo "board can be bpi-r3 or bpi-r4. Variants (mini/pro/lite)";
+	echo "have to be set in the sourcefiles_<board>.conf"
+}
+
+if [[ $# -eq 0 ]];then
+	echo "please specify at least board";
+	usage;
+	exit 1;
+fi
+
 board=$1
 kernel=${2:-6.18}
 
