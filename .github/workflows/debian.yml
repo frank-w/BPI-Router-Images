@@ -43,8 +43,10 @@ on:
         description: additional packages (separated by space)
 
 jobs:
-  debian-gdrive-upload:
+  debian-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Determine board and variant
         id: target
@@ -119,13 +121,52 @@ jobs:
           echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_${BOARD}.conf
           ./buildimg.sh ${BOARD} ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }} ${{ inputs.bootdevice }}
 
-      - name: Upload to gdrive
-        uses: logickoder/g-drive-upload@main
+      #- name: Upload to gdrive
+      #  uses: logickoder/g-drive-upload@main
+      #  with:
+      #    authType: 'oauth'
+      #    clientId: ${{ secrets.GOOGLE_CLIENT_ID }}
+      #    clientSecret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      #    refreshToken: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      #    filename: "*.img.gz*"
+      #    folderId: ${{ secrets.FOLDERID }}
+      #    overwrite: "true"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          authType: 'oauth'
-          clientId: ${{ secrets.GOOGLE_CLIENT_ID }}
-          clientSecret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          refreshToken: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-          filename: "*.img.gz*"
-          folderId: ${{ secrets.FOLDERID }}
-          overwrite: "true"
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+          tag_name: ${{ inputs.target }}-${{ vars.DEBIAN_DIST }}-${{ steps.kernel.outputs.kernel }}-${{ env.DT }}
+
+          name: ${{ steps.target.outputs.variant || steps.target.outputs.board }} – Debian ${{ vars.DEBIAN_DIST }} – Kernel ${{ steps.kernel.outputs.kernel }}
+
+          body: |
+            # BPI Router Image
+
+            | Property | Value |
+            |---|---|
+            | Board | ${{ steps.target.outputs.board }} |
+            | Variant | ${{ steps.target.outputs.variant || 'Standard' }} |
+            | Distribution | Debian ${{ vars.DEBIAN_DIST }} |
+            | Kernel | ${{ steps.kernel.outputs.kernel }} |
+            | Boot device | ${{ inputs.bootdevice }} |
+            | Additional packages | ${{ inputs.packages || 'None' }} |
+            | Build date | ${{ env.DT }} |
+            | Build number | ${{ github.run_number }} |
+            | Triggered by | ${{ github.actor }} |
+
+            ## Installation
+
+            ```bash
+            gunzip -c IMAGE.img.gz | sudo dd bs=1M status=progress conv=notrunc,fsync of=/dev/sdX
+            ```
+
+            [View build log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+          files: "*.img.gz*"
+
+          fail_on_unmatched_files: true
+          draft: true
+          prerelease: false
+          make_latest: false
