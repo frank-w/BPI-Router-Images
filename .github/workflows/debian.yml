@@ -4,23 +4,17 @@ name: Debian
 on:
   workflow_dispatch:
     inputs:
-      bpi-r2:
-        type: boolean
-      bpi-r64:
-        type: boolean
-      bpi-r2pro:
-        type: boolean
-      bpi-r3:
-        type: boolean
-      bpi-r3mini:
-        type: boolean
-      bpi-r4:
-        type: boolean
-      variant:
+      target:
+        description: 'Target board / variant'
+        required: true
         type: choice
-        description: board variant
         options:
-          - ''
+          - bpi-r2
+          - bpi-r2pro
+          - bpi-r64
+          - bpi-r3
+          - bpi-r3mini
+          - bpi-r4
           - bpi-r4-2g5
           - bpi-r4pro
           - bpi-r4lite
@@ -32,6 +26,7 @@ on:
           - 6.18
           - 6.12
           - 6.6
+          - 6.1
           - 5.15
           - custom
       custom_kernel:
@@ -51,7 +46,28 @@ jobs:
   debian-gdrive-upload:
     runs-on: ubuntu-latest
     steps:
-      - name: Kernel-Version auflösen und validieren
+      - name: Determine board and variant
+        id: target
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          BOARD="$TARGET"
+          VARIANT=""
+
+          case "$TARGET" in
+            bpi-r3mini)
+              BOARD="bpi-r3"
+              VARIANT="bpi-r3mini"
+              ;;
+            bpi-r4-2g5|bpi-r4lite|bpi-r4pro)
+              BOARD="bpi-r4"
+              VARIANT="$TARGET"
+              ;;
+          esac
+          echo "board=$BOARD" >> "$GITHUB_OUTPUT"
+          echo "variant=$VARIANT" >> "$GITHUB_OUTPUT"
+      - name: Kernel-Version check
         id: kernel
         shell: bash
         env:
@@ -87,68 +103,21 @@ jobs:
           key: ${{ runner.os }}-chroot
           restore-keys: ${{ runner.os }}-chroot
 
-      #- name: Acquire Google access token for file download
-      #  id: google-access-token
-      #  uses: playeveryware/action-google-access-token@v1
-      #  with:
-      #    credentials: ${{ secrets.CREDENTIALS_RAW }}
-      #    scope: 'https://www.googleapis.com/auth/drive.readonly'
-
-      #- name: Download BPI-R4 kernel file
-      #  uses: playeveryware/action-google-drive-download@v1
-      #  with:
-      #    token: ${{ steps.google-access-token.outputs.token }}
-      #    file-id: 14IPr6_h0_NEe8ute6HXMUNACnHiaaab4
-      #    path: ${{ env.R4Kernel }}
-        #uses: satackey/action-google-drive@v1
-        #with:
-        #  skicka-tokencache-json: ${{ secrets.CREDENTIALS_RAW }}
-        #  download-from: https://drive.google.com/file/d/14IPr6_h0_NEe8ute6HXMUNACnHiaaab4/view?usp=drive_link
-        #  download-to: ./bpi-r4-kernel.tar.gz
-
       - name: Install depencies
         run: |
           sudo apt update
           sudo apt install python3 parted qemu-user-binfmt debootstrap binfmt-support mtd-utils
 
-      - name: Build R2 Debian ${{ vars.DEBIAN_DIST }} Images
-        if: ${{ inputs.bpi-r2 }}
+      - name: Build Debian ${{ vars.DEBIAN_DIST }} Image
+        env:
+          BOARD: ${{ steps.target.outputs.board }}
+          VARIANT: ${{ steps.target.outputs.variant }}
         run: |
-          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r2.conf
-          ./buildimg.sh bpi-r2 ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
-
-      - name: Build R64 Debian ${{ vars.DEBIAN_DIST }} Image
-        if: ${{ inputs.bpi-r64 }}
-        run: |
-          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r64.conf
-          ./buildimg.sh bpi-r64 ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
-
-      - name: Build R2Pro Debian ${{ vars.DEBIAN_DIST }} Image
-        if: ${{ inputs.bpi-r2pro }}
-        run: |
-          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r2pro.conf
-          ./buildimg.sh bpi-r2pro ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
-
-      - name: Build R3 Debian ${{ vars.DEBIAN_DIST }} Image
-        if: ${{ inputs.bpi-r3 }}
-        run: |
-          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r3.conf
-          ./buildimg.sh bpi-r3 ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
-
-      - name: Build R3 Mini Debian ${{ vars.DEBIAN_DIST }} Image
-        if: ${{ inputs.bpi-r3mini }}
-        run: |
-          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r3mini.conf
-          ./buildimg.sh bpi-r3mini ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
-
-      - name: Build R4 Debian ${{ vars.DEBIAN_DIST }} Image
-        if: ${{ inputs.bpi-r4 }}
-        run: |
-          echo -e "variant=${{ inputs.variant }}" > sourcefiles_bpi-r4.conf
-          #echo -e "skipkerneldownload=1\nkernelfile=${{ env.R4Kernel }}" > sourcefiles_bpi-r4.conf
-          echo -e "replacehostapd=1\nreplaceiperf=1" >> sourcefiles_bpi-r4.conf
-          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_bpi-r4.conf
-          ./buildimg.sh bpi-r4 ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
+          echo "Building board=${BOARD} variant=${VARIANT}"
+          echo -e "variant=${VARIANT}" > sourcefiles_${BOARD}.conf
+          #echo -e "replacehostapd=1\nreplaceiperf=1" >> sourcefiles_${BOARD}.conf
+          echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_${BOARD}.conf
+          ./buildimg.sh ${BOARD} ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
 
       - name: Upload to gdrive
         uses: logickoder/g-drive-upload@main
