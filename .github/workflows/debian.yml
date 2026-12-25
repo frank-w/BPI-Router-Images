@@ -41,6 +41,9 @@ on:
           - emmc
       packages:
         description: additional packages (separated by space)
+      draft:
+        type: boolean
+        default: true
 
 jobs:
   debian-release:
@@ -167,7 +170,7 @@ jobs:
           files: "*.img.gz*"
 
           fail_on_unmatched_files: true
-          draft: true
+          draft: ${{ inputs.draft }}
           prerelease: false
           make_latest: false
 
