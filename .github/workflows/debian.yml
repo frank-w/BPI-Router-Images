@@ -4,6 +4,12 @@ name: Debian
 on:
   workflow_dispatch:
     inputs:
+      system:
+        type: choice
+        description: distribution
+        options:
+          - debian
+          - ubuntu
       target:
         description: 'Target board / variant'
         required: true
@@ -52,10 +58,13 @@ on:
         default: false
 
 jobs:
-  debian-release:
+  image-release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      DIST: ${{ inputs.system == 'debian' && vars.DEBIAN_DIST || vars.UBUNTU_DIST }}
+      DIST_NAME: ${{ inputs.system == 'debian' && 'Debian' || 'Ubuntu' }}
     steps:
       - name: Determine board and variant
         id: target
@@ -119,7 +128,7 @@ jobs:
           sudo apt update
           sudo apt install python3 parted qemu-user-binfmt debootstrap binfmt-support mtd-utils
 
-      - name: Build Debian ${{ vars.DEBIAN_DIST }} Image
+      - name: Build ${{ env.DIST_NAME }} ${{ env.DIST }} Image
         env:
           BOARD: ${{ steps.target.outputs.board }}
           VARIANT: ${{ steps.target.outputs.variant }}
@@ -128,7 +137,7 @@ jobs:
           echo -e "variant=${VARIANT}" > sourcefiles_${BOARD}.conf
           #echo -e "replacehostapd=1\nreplaceiperf=1" >> sourcefiles_${BOARD}.conf
           echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_${BOARD}.conf
-          ./buildimg.sh ${BOARD} ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }} ${{ inputs.bootdevice }}
+          ./buildimg.sh ${BOARD} ${{env.DIST}} ${{ steps.kernel.outputs.kernel }} ${{ inputs.bootdevice }}
 
       - name: Upload to gdrive
         if: ${{ inputs.gdrive }}
@@ -150,7 +159,7 @@ jobs:
 
           tag_name: ${{ inputs.target }}-${{ vars.DEBIAN_DIST }}-${{ steps.kernel.outputs.kernel }}-${{ env.DT }}
 
-          name: ${{ steps.target.outputs.variant || steps.target.outputs.board }} – Debian ${{ vars.DEBIAN_DIST }} – Kernel ${{ steps.kernel.outputs.kernel }}
+          name: ${{ steps.target.outputs.variant || steps.target.outputs.board }} – ${{ env.DIST_NAME }} ${{ env.DIST }} – Kernel ${{ steps.kernel.outputs.kernel }}
 
           body: |
             # BPI Router Image
@@ -159,7 +168,7 @@ jobs:
             |---|---|
             | Board | ${{ steps.target.outputs.board }} |
             | Variant | ${{ steps.target.outputs.variant || 'Standard' }} |
-            | Distribution | Debian ${{ vars.DEBIAN_DIST }} |
+            | Distribution | ${{ env.DIST_NAME }} ${{ env.DIST }} |
             | Kernel | ${{ steps.kernel.outputs.kernel }} |
             | Boot device | ${{ inputs.bootdevice }} |
             | Additional packages | ${{ inputs.packages || 'None' }} |
@@ -184,7 +193,7 @@ jobs:
 
   update-pages:
     if: ${{ inputs.release }}
-    needs: debian-release
+    needs: image-release
     permissions:
       contents: write
       pages: write
