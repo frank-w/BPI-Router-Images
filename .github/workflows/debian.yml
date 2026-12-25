@@ -41,9 +41,15 @@ on:
           - emmc
       packages:
         description: additional packages (separated by space)
+      release:
+        type: boolean
+        default: true
       draft:
         type: boolean
         default: true
+      gdrive:
+        type: boolean
+        default: false
 
 jobs:
   debian-release:
@@ -124,18 +130,20 @@ jobs:
           echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_${BOARD}.conf
           ./buildimg.sh ${BOARD} ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }} ${{ inputs.bootdevice }}
 
-      #- name: Upload to gdrive
-      #  uses: logickoder/g-drive-upload@main
-      #  with:
-      #    authType: 'oauth'
-      #    clientId: ${{ secrets.GOOGLE_CLIENT_ID }}
-      #    clientSecret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      #    refreshToken: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-      #    filename: "*.img.gz*"
-      #    folderId: ${{ secrets.FOLDERID }}
-      #    overwrite: "true"
+      - name: Upload to gdrive
+        if: ${{ inputs.gdrive }}
+        uses: logickoder/g-drive-upload@main
+        with:
+          authType: 'oauth'
+          clientId: ${{ secrets.GOOGLE_CLIENT_ID }}
+          clientSecret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          refreshToken: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          filename: "*.img.gz*"
+          folderId: ${{ secrets.FOLDERID }}
+          overwrite: "true"
 
       - name: Create GitHub Release
+        if: ${{ inputs.release }}
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -175,6 +183,7 @@ jobs:
           make_latest: false
 
   update-pages:
+    if: ${{ inputs.release }}
     needs: debian-release
     permissions:
       contents: write
