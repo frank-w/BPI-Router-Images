@@ -117,7 +117,7 @@ jobs:
           echo -e "variant=${VARIANT}" > sourcefiles_${BOARD}.conf
           #echo -e "replacehostapd=1\nreplaceiperf=1" >> sourcefiles_${BOARD}.conf
           echo -e "userpackages=\"${{ inputs.packages }}\"" >> sourcefiles_${BOARD}.conf
-          ./buildimg.sh ${BOARD} ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }}
+          ./buildimg.sh ${BOARD} ${{ vars.DEBIAN_DIST }} ${{ steps.kernel.outputs.kernel }} ${{ inputs.bootdevice }}
 
       - name: Upload to gdrive
         uses: logickoder/g-drive-upload@main
