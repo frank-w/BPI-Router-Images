@@ -1,5 +1,5 @@
 # .github/workflows/main.yml
-name: Debian
+name: Image creation
 
 on:
   workflow_dispatch:
