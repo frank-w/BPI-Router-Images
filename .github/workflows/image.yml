@@ -21,7 +21,6 @@ on:
           - bpi-r3
           - bpi-r3mini
           - bpi-r4
-          - bpi-r4-2g5
           - bpi-r4pro
           - bpi-r4lite
       kernel:
