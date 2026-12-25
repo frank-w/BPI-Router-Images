@@ -12,7 +12,7 @@ from pathlib import Path
 import yaml #apt install python3-yaml
 
 REPO = "frank-w/BPI-Router-Images"
-WORKFLOW = ".github/workflows/debian.yml"
+WORKFLOW = ".github/workflows/image.yml"
 OUTPUT = Path("site/index.html")
 MAX_RELEASES = 5
 
