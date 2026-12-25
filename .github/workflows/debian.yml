@@ -170,3 +170,11 @@ jobs:
           draft: true
           prerelease: false
           make_latest: false
+
+  update-pages:
+    needs: debian-release
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/update-pages.yml
