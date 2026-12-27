@@ -70,6 +70,7 @@ if [[ -n "$variant" ]];then
 		;;
 		"bpi-r4pro")
 			echo "isR4Pro=1" > ./ubifs/uEnv.txt
+			echo "#isr4pro4e=1" >> ./ubifs/uEnv.txt
 		;;
 		"bpi-r4lite")
 			echo "isr4lite=1" > ./ubifs/uEnv.txt
@@ -81,6 +82,9 @@ if [[ -n "$initrd" ]];then
 	if [[ $? -eq 0 ]];then
 		echo "initrd=$initrd" >> ./ubifs/uEnv.txt
 	fi
+fi
+if [[ -n "$addconf" ]];then
+	echo "addconf=$addconf" >> ./ubifs/uEnv.txt
 fi
 echo
 echo "uEnv.txt (loaded when 'Boot kernel from UBI' is selected in uboot-menu):"
