@@ -4,8 +4,17 @@ name: UBIFS
 on:
   workflow_dispatch:
     inputs:
-      bpi-r4:
-        type: boolean
+      board:
+        type: choice
+        description: board
+        options:
+          - ''
+          - bpi-r3
+          - bpi-r3mini
+          - bpi-r4
+          - bpi-r4-2g5
+          - bpi-r4pro
+          - bpi-r4lite
       kernel:
         type: choice
         description: linux kernel
@@ -13,19 +22,16 @@ on:
           - 7.3
           - 6.18
           - 6.12
-      variant:
-        type: choice
-        description: board variant
-        options:
-          - ''
-          - bpi-r4-2g5
-          - bpi-r4pro
-          - bpi-r4lite
       bootdevice:
         type: choice
         description: Bootdevice
         options:
           - nand
+      addconf:
+        description: "additional dt overlay configuration"
+        ##ov-pro-cn14#ov-pro-cn15#ov-pro-8x-lan-phy#ov-pro-8x-wan-phy
+        required: false
+        type: string
 
 jobs:
   nand-gdrive-upload:
@@ -43,11 +49,43 @@ jobs:
           sudo apt update
           sudo apt install python3 mtd-utils
 
-      - name: Build R4 UBIFS Image
-        if: ${{ inputs.bpi-r4 }}
+      - name: Determine board configuration
+        id: board
+        shell: bash
         run: |
-          echo -e "variant=${{ inputs.variant }}" > sourcefiles_bpi-r4.conf
-          ./ubifs.sh bpi-r4 ${{ inputs.kernel }}
+          MAINBOARD="${{ inputs.board }}"
+          VARIANT=""
+          SPECIALVARIANT=""
+
+          case "${{ inputs.board }}" in
+            bpi-r3mini)
+              MAINBOARD="bpi-r3"
+              VARIANT="bpi-r3mini"
+              ;;
+
+            bpi-r4-2g5)
+              MAINBOARD="bpi-r4"
+              VARIANT="bpi-r4-2g5"
+              ;;
+
+            bpi-r4pro)
+              MAINBOARD="bpi-r4"
+              VARIANT="bpi-r4pro"
+              ;;
+
+            bpi-r4lite)
+              MAINBOARD="bpi-r4"
+              VARIANT="bpi-r4lite"
+              ;;
+          esac
+
+          #echo "board=$MAINBOARD" >> "$GITHUB_OUTPUT"
+          #echo "variant=$VARIANT" >> "$GITHUB_OUTPUT"
+          #echo "specialvariant=$SPECIALVARIANT" >> "$GITHUB_OUTPUT"
+
+          echo -e "variant=${VARIANT}" > sourcefiles_${MAINBOARD}.conf
+          echo -e "addconf=${{ inputs.addconf }}" >> sourcefiles_${MAINBOARD}.conf
+          ./ubifs.sh ${MAINBOARD} ${{ inputs.kernel }}
 
       - name: Upload to gdrive
         uses: logickoder/g-drive-upload@main
